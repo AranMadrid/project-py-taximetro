@@ -1,5 +1,5 @@
 
-"""Tests de la lógica de tarifas (fase 2). Ejecutar con: python -m pytest"""
+"""Tests de la lógica de tarifas. Ejecutar con: python -m pytest"""
 import pytest
 
 from taximetro import importe_tramo
