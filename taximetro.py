@@ -1,16 +1,12 @@
 
 # importamos librerías necesarias
 import time
-
 # permite crear registros de eventos que ocurren durante la ejecución del programa
 import logging
-
 # PASO 2: Importamos json para leer las tarifas del archivo
 import json
-
 # PASO 2: Importamos Path para encontrar los archivos
 from pathlib import Path
-
 # PASO 3: Importamos csv para guardar las carreras en un archivo parecido a una tabla
 # PASO 3: Cada carrera ocupará una fila y los datos estarán separados por comas
 import csv

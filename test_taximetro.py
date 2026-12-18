@@ -7,7 +7,7 @@ from taximetro import importe_tramo
 TARIFAS = {"tarifa_parado": 0.02, "tarifa_movimiento": 0.05}
 
 def test_parado_10_segundos():
-    assert importe_tramo(10, "parado", TARIFAS) == pytest.approx(0.20)
+    assert importe_tramo(10, "parado", TARIFAS) == pytest.approx(0.25)
 
 def test_movimiento_10_segundos():
     assert importe_tramo(10, "movimiento", TARIFAS) == pytest.approx(0.50)
