@@ -52,17 +52,20 @@ No pasar de fase si hay errores pendientes o pruebas fallidas.
 - No ocultar errores ni modificar tests solo para que pasen.
 - No eliminar funcionalidades existentes que sean correctas.
 
-### 5. Gestión de Git y commits automáticos
-- El agente principal puede hacer commits automáticamente en la rama `feature/opencode`.
+### 5. Gestión de Git y commits/push automáticos
+- Repositorio: `https://github.com/AranMadrid/project-py-taximetro` (remoto `origin`, rama `feature/opencode`).
+- El agente principal está autorizado a realizar commits y push automáticamente (sin pedir autorización), cuando la tarea esté completada, probada y revisada.
+- Después de cada tarea completada, probada y revisada: (1) commit, (2) `git push origin feature/opencode` inmediatamente, (3) comprobar publicación, (4) continuar con la siguiente tarea.
+- Si la rama no existe en remoto, publicar con `git push -u origin feature/opencode`.
 - Commits pequeños, coherentes y descriptivos; uno por tarea/conjunto lógico completado tras tests + revisión satisfactoria.
 - Usar Conventional Commits con identificador `Ag--` después del tipo. Descripciones en español.
 - Antes de cada commit: revisar `git status` y `git diff`.
 - Añadir solo archivos relacionados con la tarea (no `git add .` indiscriminado). No incluir cambios previos del usuario ajenos a la tarea.
 - No incluir credenciales, contraseñas, archivos temporales, logs, cachés ni entornos virtuales.
-- No hacer push, merge, rebase ni cambios de rama sin autorización. No modificar/eliminar historial de Git.
-- El subagente `code-reviewer` no realiza commits.
+- No hacer merge, rebase ni cambios de rama sin autorización. No modificar/eliminar historial de Git.
+- El subagente `code-reviewer` no realiza commits ni push.
 - Formato: `tipo: Ag-- descripción del cambio`
-- Ejemplos: `feat: Ag-- implementar cálculo de tarifas`, `fix: Ag-- corregir cálculo del tiempo parado`, `test: Ag-- añadir pruebas unitarias`, `refactor: Ag-- reorganizar clases del taxímetro`, `docs: Ag-- actualizar documentación`, `style: Ag-- mejorar formato del código`, `perf: Ag-- optimizar cálculo de importes`, `chore: Ag-- configurar entorno de desarrollo`, `build: Ag-- configurar Docker Compose`, `ci: Ag-- configurar integración continua`.
+- Ejemplos: `feat: Ag-- implementar nueva funcionalidad`, `fix: Ag-- corregir error de cálculo`, `test: Ag-- añadir pruebas unitarias`, `docs: Ag-- actualizar documentación`, `refactor: Ag-- mejorar arquitectura`, `chore: Ag-- actualizar configuración`.
 
 ### 6. Seguridad y conservación del proyecto
 - Conservar funcionalidades correctas existentes y respetar requisitos originales.
