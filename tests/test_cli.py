@@ -28,14 +28,19 @@ class FakeDatetime:
 
 
 def run_cli(monkeypatch, capsys, inputs, tmp_path, *, dt=None, advance_plan=None):
-    """Ejecuta main() aislando config/log/historial y con reloj determinista."""
+    """Ejecuta main() aislando config/log/historial/auth y con reloj determinista."""
     config_path = tmp_path / "config.json"
     historial_path = tmp_path / "historial.csv"
     log_path = tmp_path / "taximetro.log"
+    auth_path = tmp_path / "auth.json"
 
     monkeypatch.setattr(taximetro, "CONFIG", config_path)
     monkeypatch.setattr(taximetro, "HISTORIAL", historial_path)
     monkeypatch.setattr(taximetro, "LOG", log_path)
+    monkeypatch.setattr(taximetro, "AUTH", auth_path)
+
+    # Evitar bloqueo por autenticación en tests CLI existentes (US-08 se prueba aparte)
+    monkeypatch.setattr(taximetro, "_autenticar_cli", lambda: True)
 
     # cargar_tarifas/guardar_carrera/carreras_de_hoy usan defaults enlazados al importar.
     def _cargar_tarifas(ruta=None):

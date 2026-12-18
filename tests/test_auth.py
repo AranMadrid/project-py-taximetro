@@ -40,3 +40,37 @@ def test_autenticar_falla_tras_3_intentos(tmp_path):
     mensajes = []
     ok = auth.autenticar(ruta, input_fn=lambda p: next(entradas), print_fn=mensajes.append, max_intentos=3)
     assert ok is False
+
+
+def test_configuracion_cancelada(tmp_path):
+    ruta = tmp_path / "auth.json"
+    ok = auth.configurar_password_inicial(ruta, input_fn=lambda p: None, print_fn=lambda m: None)
+    assert ok is False
+    assert not ruta.exists()
+
+
+def test_autenticacion_cancelada(tmp_path):
+    ruta = tmp_path / "auth.json"
+    auth.guardar_password("secreta123", ruta)
+    ok = auth.autenticar(ruta, input_fn=lambda p: None, print_fn=lambda m: None)
+    assert ok is False
+
+
+def test_rechaza_password_corta_o_espacios(tmp_path):
+    ruta = tmp_path / "auth.json"
+    for mala in ["", "   ", "123"]:
+        try:
+            auth.guardar_password(mala, ruta)
+            assert False, "debería rechazar"
+        except ValueError:
+            pass
+
+
+def test_verificar_schema_invalido(tmp_path):
+    ruta = tmp_path / "auth.json"
+    ruta.write_text("{}", encoding="utf-8")
+    try:
+        auth.verificar_password("x", ruta)
+        assert False, "debería fallar"
+    except ValueError:
+        pass

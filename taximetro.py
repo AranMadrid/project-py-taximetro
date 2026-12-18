@@ -1,3 +1,4 @@
+﻿"""Módulo principal del taxímetro (CLI + lógica de dominio)."""
 
 # importamos librerías necesarias
 import time
@@ -33,6 +34,7 @@ CARPETA = Path(__file__).parent
 # configuramos las tarifas por defecto para el taxímetro
 CONFIG = CARPETA / "config.json"
 LOG = CARPETA / "taximetro.log"
+AUTH = CARPETA / "auth.json"
 
 # PASO 3: Indicamos dónde se guardará el historial de carreras
 # PASO 3: El archivo historial.csv estará en la misma carpeta que taximetro.py
@@ -49,6 +51,74 @@ Taxímetro digital
  a  ver esta ayuda
  s  salir
 """
+
+
+class Taximetro:
+    """Modelo OO de dominio para una carrera de taxímetro."""
+
+    def __init__(self, tarifas=None, reloj=time.monotonic, ahora=datetime.now):
+        self.tarifas = tarifas or dict(TARIFAS_POR_DEFECTO)
+        self.reloj = reloj
+        self.ahora = ahora
+        self.carrera = None
+
+    def iniciar(self):
+        if self.carrera is not None:
+            raise ValueError("Ya hay una carrera en curso")
+        ahora_mono = self.reloj()
+        self.carrera = {
+            "estado": "parado",
+            "desde": ahora_mono,
+            "importe": 0.0,
+            "inicio": self.ahora(),
+            "inicio_mono": ahora_mono,
+        }
+        return self.carrera
+
+    @property
+    def en_carrera(self):
+        return self.carrera is not None
+
+    @property
+    def estado(self):
+        return None if self.carrera is None else self.carrera["estado"]
+
+    @property
+    def importe_actual(self):
+        if self.carrera is None:
+            return 0.0
+        segundos = self.reloj() - self.carrera["desde"]
+        return self.carrera["importe"] + importe_tramo(segundos, self.carrera["estado"], self.tarifas)
+
+    def cambiar_estado(self, nuevo_estado):
+        if self.carrera is None:
+            raise ValueError("No hay carrera en curso")
+        if nuevo_estado not in ("parado", "movimiento"):
+            raise ValueError("Estado inválido")
+        if self.carrera["estado"] == nuevo_estado:
+            raise ValueError(f"El taxi ya está en estado '{nuevo_estado}'")
+        self._cerrar_tramo()
+        self.carrera["estado"] = nuevo_estado
+        return self.carrera
+
+    def _cerrar_tramo(self):
+        ahora = self.reloj()
+        segundos = ahora - self.carrera["desde"]
+        self.carrera["importe"] += importe_tramo(segundos, self.carrera["estado"], self.tarifas)
+        self.carrera["desde"] = ahora
+
+    def finalizar(self):
+        if self.carrera is None:
+            raise ValueError("No hay carrera en curso")
+        self._cerrar_tramo()
+        resumen = {
+            "inicio": self.carrera["inicio"],
+            "duracion_s": round(self.reloj() - self.carrera["inicio_mono"]),
+            "importe": self.carrera["importe"],
+            "estado": self.carrera["estado"],
+        }
+        self.carrera = None
+        return resumen
 
 
 # PASO 2: Creamos una función para leer las tarifas del JSON
@@ -257,6 +327,17 @@ def configurar_log():
     )
 
 
+def _autenticar_cli():
+    """Autentica al usuario para usar el CLI (US-08)."""
+    try:
+        from auth import autenticar
+    except Exception as error:
+        log.error("No se pudo cargar el módulo de autenticación: %s", error)
+        print("Error: no se pudo cargar la autenticación.")
+        return False
+    return autenticar(ruta=AUTH)
+
+
 # Creamos la función principal
 def main():
 
@@ -265,6 +346,10 @@ def main():
 
     # Registramos un mensaje de información indicando que el taxímetro ha arrancado
     log.info("Arranque del taxímetro")
+
+    if not _autenticar_cli():
+        log.warning("Acceso denegado o autenticación cancelada")
+        return
 
     # PASO 2: Cargamos las tarifas una sola vez al iniciar el programa
     tarifas = cargar_tarifas()
