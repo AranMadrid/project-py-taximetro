@@ -74,3 +74,26 @@ def test_verificar_schema_invalido(tmp_path):
         assert False, "debería fallar"
     except ValueError:
         pass
+"""Extra tests auth."""
+
+import json
+import auth
+
+
+def test_verificar_rechaza_iteraciones_invalidas(tmp_path):
+    ruta = tmp_path / "auth.json"
+    auth.guardar_password("secreta123", ruta)
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    datos["iteraciones"] = 0
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    try:
+        auth.verificar_password("secreta123", ruta)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_no_deja_tmp_al_guardar(tmp_path):
+    ruta = tmp_path / "auth.json"
+    auth.guardar_password("secreta123", ruta)
+    assert not (tmp_path / "auth.json.tmp").exists()
