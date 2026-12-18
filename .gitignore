@@ -4,3 +4,5 @@
 historial.csv
 .venv/
 .pytest_cache/
+auth.json
+*.db
