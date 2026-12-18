@@ -10,6 +10,7 @@ from pathlib import Path
 # PASO 3: Importamos csv para guardar las carreras en un archivo parecido a una tabla
 # PASO 3: Cada carrera ocupará una fila y los datos estarán separados por comas
 import csv
+import math
 
 # PASO 3: Importamos datetime para saber el día y la hora exactos
 from datetime import datetime
@@ -61,6 +62,11 @@ def cargar_tarifas(ruta=CONFIG):
             "tarifa_parado": float(datos["tarifa_parado"]),
             "tarifa_movimiento": float(datos["tarifa_movimiento"])
         }
+
+        # Validamos que las tarifas sean números finitos y positivos
+        for nombre, valor in tarifas.items():
+            if not math.isfinite(valor) or valor <= 0:
+                raise ValueError(f"{nombre} debe ser un número positivo")
 
         # PASO 2: Registramos que hemos leído las tarifas correctamente
         log.info("Tarifas cargadas de %s: %s", ruta, tarifas)
@@ -195,25 +201,45 @@ def carreras_de_hoy(ruta=HISTORIAL):
     # PASO 4: La escribimos como año-mes-día, igual que en el CSV
     hoy = datetime.now().strftime("%Y-%m-%d")
 
-    # PASO 4: Abrimos el archivo para leer las carreras guardadas
-    # PASO 4: newline="" evita problemas con los saltos de línea
-    # PASO 4: with cerrará el archivo automáticamente cuando terminemos
-    with open(ruta, newline="", encoding="utf-8") as fichero:
+    try:
+        # PASO 4: Abrimos el archivo para leer las carreras guardadas
+        # PASO 4: newline="" evita problemas con los saltos de línea
+        # PASO 4: with cerrará el archivo automáticamente cuando terminemos
+        with open(ruta, newline="", encoding="utf-8") as fichero:
 
-        # PASO 4: DictReader lee cada fila como un diccionario
-        # PASO 4: Usa los nombres de la cabecera para identificar los datos
-        # PASO 4: Por ejemplo, fila["hora"] contiene la hora de una carrera
-        lector = csv.DictReader(fichero)
+            # PASO 4: DictReader lee cada fila como un diccionario
+            # PASO 4: Usa los nombres de la cabecera para identificar los datos
+            # PASO 4: Por ejemplo, fila["hora"] contiene la hora de una carrera
+            lector = csv.DictReader(fichero)
 
-        # PASO 4: Recorremos las carreras guardadas, una por una
-        for fila in lector:
+            # PASO 4: Recorremos las carreras guardadas, una por una
+            for n_fila, fila in enumerate(lector, start=2):
+                try:
+                    # PASO 4: Comparamos la fecha de la carrera con la fecha de hoy
+                    # PASO 4: Si coinciden, significa que la carrera se hizo hoy
+                    if fila.get("fecha") == hoy:
+                        fecha = fila.get("fecha")
+                        hora = fila.get("hora")
+                        duracion = fila.get("duracion_s")
+                        importe = fila.get("importe")
+                        # Validamos campos mínimos para evitar errores al mostrar
+                        if not all([fecha, hora, duracion, importe]):
+                            raise ValueError("fila incompleta")
+                        importe_val = float(importe)
+                        duracion_val = float(duracion)
+                        if (not math.isfinite(importe_val) or not math.isfinite(duracion_val)
+                                or importe_val < 0 or duracion_val < 0):
+                            raise ValueError("valores numéricos inválidos")
+                        int(duracion_val)
 
-            # PASO 4: Comparamos la fecha de la carrera con la fecha de hoy
-            # PASO 4: Si coinciden, significa que la carrera se hizo hoy
-            if fila["fecha"] == hoy:
-
-                # PASO 4: Añadimos esa carrera a nuestra lista
-                carreras.append(fila)
+                        # PASO 4: Añadimos esa carrera a nuestra lista
+                        carreras.append(fila)
+                except (KeyError, TypeError, ValueError, OverflowError, ArithmeticError) as error:
+                    log.warning("Fila inválida en historial %s (línea %s): %s", ruta, n_fila, error)
+                    continue
+    except (OSError, csv.Error) as error:
+        log.warning("No se pudo leer historial %s (%s)", ruta, error)
+        return carreras
 
     # PASO 4: Devolvemos todas las carreras que hemos encontrado
     # PASO 4: Si no hay ninguna de hoy, devolvemos una lista vacía
@@ -422,21 +448,34 @@ def main():
 
             # PASO 3: Llamamos a la función que guarda la carrera en historial.csv
             # PASO 3: Le pasamos cuándo empezó, cuánto duró y cuánto costó
-            guardar_carrera(
-                carrera["inicio"],
-                duracion,
-                carrera["importe"]
-            )
+            guardada = True
+            try:
+                guardar_carrera(
+                    carrera["inicio"],
+                    duracion,
+                    carrera["importe"]
+                )
+            except OSError as error:
+                guardada = False
+                log.error("No se pudo guardar la carrera: %s", error)
+                print("Aviso: no se pudo guardar la carrera en el historial.")
 
             # Registramos un mensaje de información indicando que la carrera ha finalizado y el importe total
             # PASO 3: Ahora el log también dice que la carrera se ha guardado
             # PASO 3: %d muestra la duración como un número entero
             # PASO 3: %.2f muestra el precio con dos decimales
-            log.info(
-                "Carrera guardada: %d s, %.2f €",
-                duracion,
-                carrera["importe"]
-            )
+            if guardada:
+                log.info(
+                    "Carrera guardada: %d s, %.2f €",
+                    duracion,
+                    carrera["importe"]
+                )
+            else:
+                log.info(
+                    "Carrera finalizada sin guardar: %d s, %.2f €",
+                    duracion,
+                    carrera["importe"]
+                )
 
             # Mostramos cuánto tiene que pagar el cliente
             print(f"Carrera finalizada. Total a cobrar: {carrera['importe']:.2f} €")
